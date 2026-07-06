@@ -31,7 +31,19 @@ correlate(
   } include: [aid, ComputerName, ContextProcessId, ContextBaseFileName, DomainName],
 
   sequence=true,
-  within=30m
+  within=30m,
+  root=WrittenRun,
+  maxPerRoot=100
+)
+| groupBy(
+    [ClickOnceApp.aid, ClickOnceApp.ComputerName, ClickOnceApp.UserName, WrittenRun.TargetProcessId, WrittenRun.FileName, WrittenRun.SHA256HashData],
+    function=[
+      count(DnsAfterRun.DomainName, as=dns_event_count),
+      count(DnsAfterRun.DomainName, distinct=true, as=distinct_domain_count),
+      collect([DnsAfterRun.DomainName, DnsAfterRun.ContextBaseFileName, DnsAfterRun.timestamp], limit=100)
+    ],
+    limit=2000
+  )
 )
 ```
 
